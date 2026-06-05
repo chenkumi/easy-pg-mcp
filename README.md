@@ -8,7 +8,7 @@ This project uses Node.js, TypeScript, the official MCP SDK, and [`pg`](https://
 
 - PostgreSQL connection pooling powered by node-postgres
 - Read-only query tool for data retrieval
-- Execute tool for data modification statements
+- Execute tools for data modification and optional advanced schema changes
 - Batch execution and CSV import/export helpers
 - Schema discovery tools for tables, views, indexes, and triggers
 - Query plan inspection with `EXPLAIN`
@@ -53,7 +53,7 @@ npm run build
 | `PG_KEEP_ALIVE_INITIAL_DELAY` | No | `0` | Initial TCP keep-alive delay in milliseconds |
 | `PG_SSL` | No | - | Set `true` to enable SSL, or `no-verify` to disable certificate verification |
 | `PG_READ_ONLY` | No | `false` | When `true`, write tools are not registered |
-| `PG_MCP_MODE` | No | `readwrite` | Use `readonly` to disable write execution |
+| `PG_MCP_MODE` | No | `readwrite` | Use `readonly` to disable write execution, or `advanced` to enable schema execution |
 | `PG_MCP_ALLOW_TABLES` | No | - | Comma-separated table allowlist, such as `users,orders` |
 | `PG_MCP_DENY_TABLES` | No | - | Comma-separated table denylist, such as `payments,secrets` |
 | `PG_BATCH_MAX_SIZE` | No | `100` | Maximum number of parameter sets per internal batch for `pg_batch_execute` |
@@ -117,6 +117,7 @@ PG_DATABASE = "YOUR DB NAME"
 | --- | --- |
 | `pg_query` | Execute a read-only SQL query, such as `SELECT` |
 | `pg_execute` | Execute a data modification statement, such as `INSERT`, `UPDATE`, or `DELETE` |
+| `pg_schema_execute` | Execute advanced schema statements, such as table, view, index, trigger, or function DDL. Only registered when `PG_MCP_MODE=advanced` |
 | `pg_batch_execute` | Execute one data modification statement repeatedly with multiple parameter sets |
 | `pg_import_csv` | Import a UTF-8 CSV file into a table using the header row as column names |
 | `pg_export_csv` | Export all rows from a table to a UTF-8 CSV file |
@@ -131,7 +132,9 @@ PG_DATABASE = "YOUR DB NAME"
 | `pg_list_pending_approvals` | List pending approval requests, only registered when `PG_POLICY_HOOK` is set |
 | `pg_cancel_approval` | Cancel a pending approval request, only registered when `PG_POLICY_HOOK` is set |
 
-When `PG_READ_ONLY=true` or `PG_MCP_MODE=readonly`, `pg_execute`, `pg_batch_execute`, and `pg_import_csv` are not registered.
+When `PG_READ_ONLY=true` or `PG_MCP_MODE=readonly`, `pg_execute`, `pg_schema_execute`, `pg_batch_execute`, and `pg_import_csv` are not registered.
+
+When `PG_MCP_MODE=advanced`, `pg_schema_execute` is registered and can run approved single-statement DDL for tables, views, indexes, triggers, and functions.
 
 ## Parameter Syntax
 
@@ -177,6 +180,7 @@ Detailed per-row execution results are written to a timestamped `.log` file unde
 - `pg_query` allows only single-statement `SELECT`, `SHOW`, and `EXPLAIN` queries.
 - `explain_query` accepts only a single `SELECT` statement and runs `EXPLAIN` for it.
 - `pg_execute` allows only single-statement `INSERT`, `UPDATE`, and `DELETE` statements when write mode is enabled.
+- `pg_schema_execute` is only available when `PG_MCP_MODE=advanced`. It allows single-statement DDL for `CREATE` / `ALTER` / `DROP` table, view, index, trigger, and function operations, plus `TRUNCATE`.
 - `pg_batch_execute` and `pg_import_csv` use the same write policy as `pg_execute`.
 - `pg_export_csv` checks table policy before exporting table data.
 - Multi-statement SQL is rejected.
@@ -185,6 +189,8 @@ Detailed per-row execution results are written to a timestamped `.log` file unde
 - If `PG_MCP_ALLOW_TABLES` is set, every detected table must be included in the allowlist.
 
 Table policy matching is best-effort and based on SQL parsing. PostgreSQL grants remain the final security boundary.
+
+Some PostgreSQL DDL cannot always be mapped back to a table by static parsing, such as `DROP INDEX` or `DROP FUNCTION`. Use PostgreSQL grants and `PG_POLICY_HOOK` for stricter control in advanced mode.
 
 ## Policy Hook and Approvals
 

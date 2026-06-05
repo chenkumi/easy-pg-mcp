@@ -412,6 +412,76 @@ test('db module can be imported without PG_PASSWORD when using discrete connecti
   assert.match(child.stdout, /import-ok/);
 });
 
+test('PG_MCP_MODE=advanced executes schema statements', { skip: missingEnv.length > 0 ? `Missing test env: ${missingEnv.join(', ')}` : false }, () => {
+  const advancedTable = `mcp_advanced_${suffix}`;
+  const advancedView = `mcp_advanced_view_${suffix}`;
+  const advancedTrigger = `mcp_advanced_before_insert_${suffix}`;
+  const child = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `
+        import assert from 'node:assert/strict';
+        const db = await import(${JSON.stringify(pathToFileURL(path.resolve('build/db.js')).href)});
+        const tools = await import(${JSON.stringify(pathToFileURL(path.resolve('build/toolHandlers.js')).href)});
+        const tableName = ${JSON.stringify(advancedTable)};
+        const viewName = ${JSON.stringify(advancedView)};
+        const triggerName = ${JSON.stringify(advancedTrigger)};
+        const fnName = triggerName + '_fn';
+
+        try {
+          await db.query('DROP TABLE IF EXISTS ' + db.escapeIdentifier(tableName) + ' CASCADE');
+          await db.query('DROP FUNCTION IF EXISTS ' + db.escapeIdentifier(fnName) + '()');
+
+          await tools.pgSchemaExecute('CREATE TABLE ' + db.escapeIdentifier(tableName) + ' (id SERIAL PRIMARY KEY, name text NOT NULL)');
+          await tools.pgSchemaExecute('ALTER TABLE ' + db.escapeIdentifier(tableName) + ' ADD COLUMN note text');
+          await tools.pgSchemaExecute('CREATE INDEX ' + db.escapeIdentifier(tableName + '_idx_name') + ' ON ' + db.escapeIdentifier(tableName) + ' (name)');
+          await tools.pgSchemaExecute('CREATE VIEW ' + db.escapeIdentifier(viewName) + ' AS SELECT id, name FROM ' + db.escapeIdentifier(tableName));
+          await tools.pgSchemaExecute(
+            'CREATE OR REPLACE FUNCTION ' + db.escapeIdentifier(fnName) + '() RETURNS trigger AS $$ BEGIN NEW.note := COALESCE(NEW.note, \\'advanced-triggered\\'); RETURN NEW; END; $$ LANGUAGE plpgsql'
+          );
+          await tools.pgSchemaExecute(
+            'CREATE TRIGGER ' + triggerName + ' BEFORE INSERT ON ' + db.escapeIdentifier(tableName) + ' FOR EACH ROW EXECUTE FUNCTION ' + fnName + '()'
+          );
+          await tools.pgExecute('INSERT INTO ' + db.escapeIdentifier(tableName) + ' (name) VALUES ($1)', ['schema-execute']);
+
+          const rows = await tools.pgQuery('SELECT name, note FROM ' + db.escapeIdentifier(tableName) + ' WHERE name = \\'schema-execute\\'');
+          assert.equal(rows[0].note, 'advanced-triggered');
+
+          await tools.pgSchemaExecute('DROP TRIGGER IF EXISTS ' + db.escapeIdentifier(triggerName) + ' ON ' + db.escapeIdentifier(tableName));
+          await tools.pgSchemaExecute('DROP VIEW ' + db.escapeIdentifier(viewName));
+          await tools.pgSchemaExecute('DROP INDEX ' + db.escapeIdentifier(tableName + '_idx_name'));
+          await tools.pgSchemaExecute('DROP FUNCTION ' + db.escapeIdentifier(fnName) + '()');
+          await tools.pgSchemaExecute('DROP TABLE ' + db.escapeIdentifier(tableName));
+        } finally {
+          await db.query('DROP TABLE IF EXISTS ' + db.escapeIdentifier(tableName) + ' CASCADE');
+          await db.query('DROP FUNCTION IF EXISTS ' + db.escapeIdentifier(fnName) + '()');
+          await db.pool.end();
+        }
+      `,
+    ],
+    {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PG_HOST: process.env.TEST_HOST,
+        PG_PORT: process.env.TEST_PORT,
+        PG_USER: process.env.TEST_USERNAME,
+        PG_PASSWORD: process.env.TEST_PASSWORD,
+        PG_DATABASE: process.env.TEST_DB,
+        PG_MCP_MODE: 'advanced',
+        PG_READ_ONLY: '',
+        PG_MCP_ALLOW_TABLES: [advancedTable, advancedView].join(','),
+        PG_MCP_DENY_TABLES: '',
+      },
+    },
+  );
+
+  assert.equal(child.status, 0, `child process failed: ${child.stderr || child.stdout}`);
+});
+
 async function setupDatabase(db) {
   await teardownDatabase(db);
   await db.query(`

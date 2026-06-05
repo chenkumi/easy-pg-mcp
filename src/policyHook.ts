@@ -4,6 +4,7 @@ import { createPendingApproval } from './approvalStore.js';
 export type ToolFunctionName =
   | 'pg_query'
   | 'pg_execute'
+  | 'pg_schema_execute'
   | 'pg_batch_execute'
   | 'pg_import_csv'
   | 'pg_export_csv'

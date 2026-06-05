@@ -8,6 +8,7 @@ import {
   assertExecuteAllowed,
   assertExplainQueryAllowed,
   assertReadQueryAllowed,
+  assertSchemaExecuteAllowed,
   assertTablesAllowed,
   isTableAllowed,
 } from './sqlPolicy.js';
@@ -36,6 +37,18 @@ export async function pgExecute(sql: string, params?: any[]): Promise<unknown> {
     paramsPreview: params ?? null,
     summary: { sql, paramsPreview: params ?? null },
   }, () => db.execute(sql, params));
+}
+
+export async function pgSchemaExecute(sql: string): Promise<unknown> {
+  const analysis = assertSchemaExecuteAllowed(sql);
+
+  return runWithPolicy({
+    functionName: 'pg_schema_execute',
+    sql,
+    statementType: analysis.statementType,
+    tableNames: analysis.tableNames,
+    summary: { sql },
+  }, () => db.execute(sql));
 }
 
 export async function pgBatchExecute(

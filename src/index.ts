@@ -2,7 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { isPolicyHookEnabled, isReadOnlyMode } from './config.js';
+import { isAdvancedMode, isPolicyHookEnabled, isReadOnlyMode } from './config.js';
 import * as db from './db.js';
 import { cleanupOldLogs } from './logs.js';
 import { cancelApproval, listPendingApprovals, runApprovedCommand } from './approvalStore.js';
@@ -18,6 +18,7 @@ import {
   pgExecute,
   pgExportCsv,
   pgImportCsv,
+  pgSchemaExecute,
   pgQuery,
 } from './toolHandlers.js';
 
@@ -104,6 +105,24 @@ if (!isReadOnlyMode()) {
     async ({ tableName, filePath, transaction }) => {
       const result = await pgImportCsv(tableName, filePath, transaction);
 
+      return {
+        content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+      };
+    }
+  );
+}
+
+if (isAdvancedMode()) {
+  server.registerTool(
+    'pg_schema_execute',
+    {
+      description: 'Execute an advanced PostgreSQL schema statement such as CREATE/ALTER/DROP table, view, index, trigger, or function. Requires PG_MCP_MODE=advanced.',
+      inputSchema: z.object({
+        sql: z.string().describe('The single PostgreSQL schema statement to execute. Parameters are not supported for schema execution.'),
+      }),
+    },
+    async ({ sql }) => {
+      const result = await pgSchemaExecute(sql);
       return {
         content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
       };
