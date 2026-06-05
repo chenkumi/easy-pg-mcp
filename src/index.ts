@@ -31,7 +31,7 @@ const {
 // Initialize MCP Server/mcp
 const server = new McpServer({
   name: 'easy-pg-mcp',
-  version: '1.0.0',
+  version: '1.0.1',
   description: `PostgreSQL Database: ${PG_HOST}:${PG_PORT ?? 5432}/${PG_DATABASE}`,
 });
 
