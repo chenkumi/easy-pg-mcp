@@ -1,6 +1,6 @@
 {
   "name": "easy-pg-mcp",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "High performance PostgreSQL MCP Server using node-postgres",
   "main": "build/index.js",
   "type": "module",
