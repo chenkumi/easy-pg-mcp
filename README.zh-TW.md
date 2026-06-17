@@ -17,7 +17,7 @@
 
 ## 需求
 
-- Node.js 18 以上
+- Node.js 20 以上
 - npm
 - 可連線的 PostgreSQL 資料庫
 
@@ -113,8 +113,11 @@ PG_DATABASE = "YOUR DB NAME"
 
 ## 可用工具
 
+如果你不確定某個工具該怎麼用，或操作失敗，請先呼叫 `pg_manual`。它會回傳內建手冊，包含安全使用規則、placeholder 指引，以及 SQL 組合方式。
+
 | 工具 | 說明 |
 | --- | --- |
+| `pg_manual` | 回傳內建手冊。當你不確定如何使用 PostgreSQL 工具，或需要排查操作錯誤時，請先查這個工具 |
 | `pg_query` | 執行唯讀 SQL，例如 `SELECT` |
 | `pg_execute` | 執行資料修改 SQL，例如 `INSERT`、`UPDATE`、`DELETE` |
 | `pg_schema_execute` | 執行進階 schema SQL，例如 table、view、index、trigger、function DDL。僅在 `PG_MCP_MODE=advanced` 時註冊 |

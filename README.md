@@ -17,7 +17,7 @@ This project uses Node.js, TypeScript, the official MCP SDK, and [`pg`](https://
 
 ## Requirements
 
-- Node.js 18 or newer
+- Node.js 20 or newer
 - npm
 - A reachable PostgreSQL database
 
@@ -29,7 +29,7 @@ Run the server directly with `npx`:
 npx -y easy-pg-mcp
 ```
 
-For local development:
+For local development after cloning the repository:
 
 ```bash
 cd easy-pg-mcp
@@ -38,6 +38,8 @@ npm run build
 ```
 
 ## Configuration
+
+Configure the server with environment variables. You can provide them through your MCP client configuration or by creating a local `.env` file.
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -73,9 +75,27 @@ PG_PASSWORD=your_password
 PG_DATABASE=your_database
 ```
 
-## MCP Client Examples
+## Usage
 
-Claude Desktop:
+Configure your MCP client to launch the package through `npx`.
+
+For local development, build the TypeScript source first:
+
+```bash
+npm run build
+```
+
+Start the MCP server:
+
+```bash
+npm start
+```
+
+The server communicates over stdio and is normally launched by an MCP client rather than run manually.
+
+If you are unsure how a tool should be used, or an operation fails, call `pg_manual` first. It returns the built-in manual with safe usage rules, placeholder guidance, and SQL composition notes.
+
+## Claude Desktop Example
 
 ```json
 {
@@ -95,7 +115,9 @@ Claude Desktop:
 }
 ```
 
-Codex `config.toml`:
+Restart Claude Desktop after updating the configuration.
+
+## Codex config.toml Example
 
 ```toml
 [mcp_servers.easy-pg-mcp]
@@ -111,10 +133,33 @@ PG_PASSWORD = "YOUR PASSWORD"
 PG_DATABASE = "YOUR DB NAME"
 ```
 
+## OpenCode opencode.jsonc Example
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "easy-pg-mcp": {
+      "type": "local",
+      "command": ["npx", "-y", "easy-pg-mcp"],
+      "enabled": true,
+      "environment": {
+        "PG_HOST": "localhost",
+        "PG_PORT": "5432",
+        "PG_USER": "YOUR USERNAME",
+        "PG_PASSWORD": "YOUR PASSWORD",
+        "PG_DATABASE": "YOUR DB NAME"
+      }
+    }
+  }
+}
+```
+
 ## Available Tools
 
 | Tool | Description |
 | --- | --- |
+| `pg_manual` | Return the built-in manual. Use this first when you are unsure how to use PostgreSQL tools or need help diagnosing an operation error |
 | `pg_query` | Execute a read-only SQL query, such as `SELECT` |
 | `pg_execute` | Execute a data modification statement, such as `INSERT`, `UPDATE`, or `DELETE` |
 | `pg_schema_execute` | Execute advanced schema statements, such as table, view, index, trigger, or function DDL. Only registered when `PG_MCP_MODE=advanced` |
