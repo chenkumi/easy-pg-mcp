@@ -1,6 +1,6 @@
 {
   "name": "easy-pg-mcp",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "High performance PostgreSQL MCP Server using node-postgres",
   "main": "build/index.js",
   "type": "module",
@@ -39,13 +39,13 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
     "node-sql-parser": "^5.4.0",
-    "pg": "^8.21.0",
+    "pg": "^8.22.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@types/node": "^25.9.3",
+    "@types/node": "^26.1.1",
     "@types/pg": "^8.20.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   },
   "repository": {
     "type": "git",
