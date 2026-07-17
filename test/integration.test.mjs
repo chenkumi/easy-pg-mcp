@@ -378,9 +378,15 @@ test('easy-pg-mcp tool interface integration tests', { skip: missingEnv.length >
       });
     });
   } finally {
-    await teardownDatabase(db);
-    await db.pool.end();
-    await rm(tempDir, { recursive: true, force: true });
+    try {
+      await teardownDatabase(db);
+    } finally {
+      try {
+        await db.pool.end();
+      } finally {
+        await rm(tempDir, { recursive: true, force: true });
+      }
+    }
   }
 });
 

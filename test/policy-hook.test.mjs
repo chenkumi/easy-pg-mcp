@@ -99,10 +99,16 @@ test('PG_POLICY_HOOK approval workflow', { skip: missingEnv.length > 0 ? `Missin
     assert.equal(hookRequests[0].statementType, 'insert');
     assert.ok(hookRequests[0].tableNames.includes(tableName.toLowerCase()));
   } finally {
-    await db.query(`DROP TABLE IF EXISTS ${db.escapeIdentifier(tableName)}`);
-    await db.pool.end();
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
+    try {
+      await db.query(`DROP TABLE IF EXISTS ${db.escapeIdentifier(tableName)}`);
+    } finally {
+      try {
+        await db.pool.end();
+      } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+      }
+    }
   }
 });
 
